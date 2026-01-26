@@ -1,0 +1,35 @@
+Crypt5 (v5) Reverse Engineering Notes
+=======================================
+
+1. Protocol structure:
+   happ://crypt5/{scrambled_data}
+
+2. Scrambling Algorithm (Native Side):
+   The data is processed in blocks of 4 bytes.
+   Mapping: [orig0, orig1, orig2, orig3] -> [orig3, orig0, orig2, orig1]
+   
+   To reverse (Descramble):
+   [scrambled0, scrambled1, scrambled2, scrambled3] -> [scrambled1, scrambled3, scrambled2, scrambled0]
+
+3. Internal Format:
+   After descrambling, the string is: KEY_ID|ENCRYPTED_RSA_BLOB
+   
+4. Key Identification (10 total keys):
+   | Index | ID   | Type     | XOR Constant         | Final XOR (Tail) |
+   |-------|------|----------|----------------------|-------------------|
+   | 0     | iskd | RSA-4096 | 0x89f52b3945a9b135   | 0x35, 0xb1        |
+   | 1     | zodp | RSA-4096 | 0xe7bf0d27d93d3145   | 0x31, 0x45        |
+   | 2     | sdkq | RSA-4096 | 0xbb2103bf0b4d771d   | 0x1d, 0x77        |
+   | 3     | pemk | RSA-4096 | 0xd993efbb19cfe32d   | 0x2d, 0xe3        |
+   | 4     | kuhd | RSA-4096 | 0x5f694973d3c78945   | 0x73, 0x49        |
+   | 5     | oaie | RSA-4096 | 0xeb279b691ff3fb37   | 0x69, 0x9b        |
+   | 6     | hfdf | RSA-4096 | 0xf553e56763671535   | 0x67, 0xe5        |
+   | 7     | aemk | RSA-4096 | 0xffc3978bc98f5399   | 0x8b, 0x97        |
+   | 8     | siuu | RSA-4096 | 0x9bd595af851d8be7   | 0xe7, 0x8b        |
+   | 9     | qmwl | RSA-4096 | 0x39e3c19bbb935373   | 0x73, 0x53        |
+
+5. Decryption Process:
+   - Descramble payload.
+   - Extract KEY_ID.
+   - Lookup RSA Private Key by ID.
+   - Decrypt ENCRYPTED_RSA_BLOB using standard RSA-OAEP or PKCS#1 v1.5 (as per OpenSSL calls).
